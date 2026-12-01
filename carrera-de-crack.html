@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carrera de Crack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+html,body{margin:0}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+/* Layout: una sola columna tipo marcador de estadio; tablero LED arriba, tarjeta de decisión abajo. Look nocturno deliberado (un solo tema). */
+:root{
+  --noche:#0d1a2e; --tablero:#13243f; --linea:#24395c; --tiza:#eef2f7; --gris:#9fb0c8;
+  --led:#ffb627; --cesped:#3fbf7f; --roja:#ff5d5d;
+  --f-display:"Big Shoulders Display","Impact","Arial Narrow",sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-data:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--noche);color:var(--tiza);font-family:var(--f-body);font-size:16px;line-height:1.5;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 60px,transparent 60px 120px);}
+.wrap{max-width:560px;margin:0 auto;padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.02em;line-height:1;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.6rem,11vw,3.8rem);font-weight:900}
+h1 span{color:var(--led)}
+h2{font-size:1.9rem;font-weight:800}
+h3{font-size:1.2rem;font-weight:800;letter-spacing:.06em}
+p{margin:0}
+.muted{color:var(--gris)}
+.eyebrow{font-family:var(--f-data);text-transform:uppercase;letter-spacing:.14em;font-size:.8rem;color:var(--led)}
+.panel{background:var(--tablero);border:1px solid var(--linea);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+label.f{display:flex;flex-direction:column;gap:6px;font-family:var(--f-data);text-transform:uppercase;letter-spacing:.1em;font-size:.85rem;color:var(--gris)}
+input[type=text],textarea{width:100%;font:inherit;font-size:1.1rem;color:var(--tiza);background:var(--noche);border:1px solid var(--linea);border-radius:8px;padding:12px 14px}
+textarea{font-size:.9rem;min-height:70px;resize:vertical;font-family:var(--f-data)}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--led);outline-offset:2px}
+.pos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pos button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px;border-radius:8px;
+  background:var(--noche);border:1px solid var(--linea);color:var(--tiza);font:inherit;cursor:pointer}
+.pos button b{font-family:var(--f-display);font-size:1.35rem;text-transform:uppercase;font-weight:800}
+.pos button small{color:var(--gris);font-size:.82rem;line-height:1.3}
+.pos button[aria-pressed=true]{border-color:var(--led);box-shadow:inset 0 0 0 1px var(--led);background:#1b2c49}
+.btn{appearance:none;border:0;border-radius:8px;padding:15px 18px;font-family:var(--f-display);font-weight:800;font-size:1.3rem;
+  text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:var(--led);color:#1a1200}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sec{background:transparent;color:var(--tiza);border:1px solid var(--linea);font-size:1.05rem}
+.btn.peligro{background:transparent;color:var(--roja);border:1px solid var(--roja);font-size:1rem}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row>*{flex:1 1 160px}
+
+/* Marcador */
+.score{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:#081222;border:1px solid var(--linea);border-radius:10px;padding:10px}
+.score div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.score span{font-family:var(--f-data);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gris)}
+.score b{font-family:var(--f-display);font-size:1.7rem;color:var(--led);font-variant-numeric:tabular-nums;line-height:1;
+  text-shadow:0 0 12px rgba(255,182,39,.35)}
+.topline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.who{font-family:var(--f-display);font-size:1.4rem;text-transform:uppercase;font-weight:800}
+.prog{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.prog i{height:6px;border-radius:3px;background:var(--linea)}
+.prog i.on{background:var(--led)}
+.scene-text{font-size:1.1rem}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{appearance:none;text-align:left;font:inherit;color:var(--tiza);background:var(--noche);border:1px solid var(--linea);border-radius:8px;
+  padding:14px 14px 14px 46px;position:relative;cursor:pointer;line-height:1.35}
+.opt::before{content:attr(data-k);position:absolute;left:12px;top:12px;width:24px;height:24px;border-radius:4px;
+  display:grid;place-items:center;font-family:var(--f-display);font-weight:800;background:var(--linea);color:var(--led)}
+.opt small{display:block;color:var(--gris);font-size:.83rem;margin-top:3px}
+.opt:hover{border-color:var(--led)}
+.res{border-left:4px solid var(--cesped);padding:12px 14px;background:rgba(63,191,127,.08);border-radius:0 8px 8px 0;display:flex;flex-direction:column;gap:6px}
+.res.mal{border-color:var(--roja);background:rgba(255,93,93,.08)}
+.res .tag{font-family:var(--f-data);text-transform:uppercase;letter-spacing:.12em;font-size:.78rem}
+.res.bien .tag{color:var(--cesped)} .res.mal .tag{color:var(--roja)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--f-data);font-size:.85rem;padding:3px 10px;border-radius:999px;border:1px solid var(--led);color:var(--led);white-space:nowrap}
+.chip.neg{border-color:var(--roja);color:var(--roja)}
+.big{font-family:var(--f-display);font-weight:900;font-size:4.2rem;color:var(--led);line-height:.9;font-variant-numeric:tabular-nums}
+.break{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-family:var(--f-data);font-size:1rem}
+.break b{font-variant-numeric:tabular-nums;text-align:right}
+ol.hist{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px;color:var(--gris);font-size:.92rem}
+ol.hist b{color:var(--tiza);font-weight:600}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-family:var(--f-data);font-weight:500;text-transform:uppercase;letter-spacing:.1em;font-size:.72rem;color:var(--gris);text-align:left;padding:6px 6px;border-bottom:1px solid var(--linea)}
+td{padding:9px 6px;border-bottom:1px solid var(--linea);vertical-align:top}
+td.n{font-family:var(--f-display);font-weight:800;font-size:1.2rem;color:var(--led);width:28px}
+td.pts{font-family:var(--f-display);font-weight:800;font-size:1.25rem;text-align:right}
+td .p{color:var(--gris);font-size:.8rem;display:block}
+tr.me td{background:rgba(255,182,39,.07)}
+.tbl{overflow-x:auto}
+.note{font-size:.88rem;color:var(--gris)}
+.code{font-family:var(--f-data);word-break:break-all;background:var(--noche);border:1px dashed var(--linea);border-radius:8px;padding:10px;font-size:.85rem;user-select:all}
+.fade{animation:in .35s ease both}
+@keyframes in{from{transform:translateY(6px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Elegí tu propia historia · 10 decisiones</p>
+    <h1>Carrera de <span>Crack</span></h1>
+  </header>
+
+  <!-- INICIO -->
+  <section id="v-inicio" class="panel fade">
+    <p>Desde el potrero hasta el retiro. Cada decisión cambia tu carrera, y algunas dependen de la suerte. Al final se suman los puntos y los logros, y quedás en el ranking del programa.</p>
+    <label class="f" for="nombre">Tu nombre o apodo
+      <input type="text" id="nombre" maxlength="24" autocomplete="off" placeholder="Ej: Seba Garnacho">
+    </label>
+    <div>
+      <p class="eyebrow" style="margin-bottom:8px">¿Dónde jugás?</p>
+      <div class="pos" id="posiciones"></div>
+    </div>
+    <button class="btn" id="empezar" disabled>Salir a la cancha</button>
+  </section>
+
+  <!-- JUEGO -->
+  <section id="v-juego" hidden>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="topline"><span class="who" id="j-who"></span><span class="eyebrow" id="j-edad"></span></div>
+      <div class="score">
+        <div><span>Nivel</span><b id="s-nivel">0</b></div>
+        <div><span>Fama</span><b id="s-fama">0</b></div>
+        <div><span>Cabeza</span><b id="s-cabeza">0</b></div>
+        <div><span>Plata M</span><b id="s-plata">0</b></div>
+      </div>
+      <div class="prog" id="prog"></div>
+      <article class="panel fade" id="escena"></article>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="v-final" hidden></section>
+
+  <!-- RANKING -->
+  <section class="panel" id="v-ranking">
+    <div class="topline"><h2>Ranking del programa</h2><span class="note" id="r-estado"></span></div>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Jugador</th><th>Logros</th><th style="text-align:right">Puntos</th></tr></thead>
+      <tbody id="r-body"></tbody>
+    </table></div>
+    <p class="note" id="r-vacio">Todavía no hay resultados en este celular. Cuando los participantes te manden sus códigos, pegalos abajo.</p>
+    <div id="r-host" style="display:flex;flex-direction:column;gap:10px">
+      <h3>Cargar resultados (conductor)</h3>
+      <p class="note">Cada participante te manda su código por WhatsApp. Pegalos acá, podés pegar varios juntos.</p>
+      <textarea id="r-codigo" placeholder="Pegá el código que empieza con CRACK-"></textarea>
+      <p class="note" id="r-msg" role="status"></p>
+      <div class="row">
+        <button class="btn sec" id="r-cargar">Cargar al ranking</button>
+        <button class="btn peligro" id="r-borrar">Borrar ranking</button>
+      </div>
+      <div id="r-confirm" hidden class="row">
+        <p class="note" style="flex-basis:100%">¿Seguro? Se borran todos los resultados y no se pueden recuperar.</p>
+        <button class="btn peligro" id="r-si">Sí, borrar todo</button>
+        <button class="btn sec" id="r-no">Cancelar</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- Posiciones ---------- */
+const POS={
+  arquero:{nom:"Arquero",desc:"El último hombre. Penales, reflejos y nervios de acero.",acc:"atajar"},
+  defensor:{nom:"Defensor",desc:"Cierres al límite, cabezazos y mucha garra.",acc:"cerrar"},
+  medio:{nom:"Mediocampista",desc:"El que piensa el partido. Pases que nadie ve.",acc:"asistir"},
+  delantero:{nom:"Delantero",desc:"Vivís del gol. Te aman o te silban.",acc:"definir"}
+};
+
+/* ---------- Logros ---------- */
+const LOGROS={
+  debut:{t:"Debut en Primera",p:50},
+  figura:{t:"Figura en su debut",p:80},
+  roja:{t:"Roja en el debut",p:-20,neg:1},
+  europa:{t:"Llegó a Europa",p:100},
+  ascenso:{t:"Subió a su club a Primera",p:120},
+  idolo:{t:"Ídolo del club",p:150},
+  liga:{t:"Campeón de liga",p:120},
+  libertadores:{t:"Campeón de la Libertadores",p:250},
+  champions:{t:"Campeón de la Champions",p:300},
+  copa:{t:"Campeón de copa",p:150},
+  seleccion:{t:"Debut en la Selección",p:150},
+  mundialista:{t:"Jugó un Mundial",p:200},
+  mundial:{t:"Campeón del Mundo",p:500},
+  balon:{t:"Balón de Oro",p:400},
+  millonario:{t:"Millonario",p:80},
+  escandalo:{t:"Escándalo mediático",p:-50,neg:1},
+  lesion:{t:"Lesión grave",p:-30,neg:1},
+  despedida:{t:"Despedida a estadio lleno",p:100},
+  dt:{t:"Arrancó como DT",p:60},
+  viral:{t:"Se hizo viral",p:40}
+};
+
+/* ---------- Estado ---------- */
+let S=null;
+function nuevo(nombre,pos){
+  return {nombre,pos,edad:16,paso:0,nivel:40,fama:5,cabeza:50,plata:0,pts:0,logros:[],
+    club:"",tipo:"",liga:"arg",agente:"",lesion:false,hist:[]};
+}
+const tiene=k=>S.logros.includes(k);
+function logro(k){ if(!tiene(k)) S.logros.push(k); }
+function mod(o){ for(const k in o){ S[k]+=o[k]; } S.nivel=clamp(S.nivel,0,99); S.fama=clamp(S.fama,0,99); S.cabeza=clamp(S.cabeza,0,99); S.plata=Math.max(0,S.plata); }
+function suerte(ch){ return Math.random()*100 < clamp(ch,5,92); }
+const accion={arquero:"atajada",defensor:"cierre",medio:"pase",delantero:"gol"};
+
+/* Cada opción: {t,sub,run()} -> {ok:bool|null, txt} */
+const ESCENAS=[
+/* 1 */ ()=>({edad:16,titulo:"El potrero",
+  txt:`Un ojeador te vio jugar de ${POS[S.pos].nom.toLowerCase()} en el potrero del barrio. Tenés tres caminos:`,
+  op:[
+   {t:"Inferiores de un grande de Buenos Aires",sub:"Competencia brutal, pero vidriera total",run(){
+     S.club="un grande de Buenos Aires";S.tipo="grande";mod({nivel:6,fama:8,pts:30});
+     return {ok:true,txt:"Te sumás a una categoría con 40 pibes que quieren lo mismo que vos. Aprendés rápido o te quedás afuera."};}},
+   {t:"Un club del interior que te asegura minutos",sub:"Menos luces, más pelota",run(){
+     S.club="un club del interior";S.tipo="interior";mod({nivel:10,pts:30});
+     return {ok:true,txt:"Jugás todos los fines de semana. Crecés en la cancha y no en el banco."};}},
+   {t:"Quedarte en el club de tu barrio y terminar el colegio",sub:"Con tus amigos, en el ascenso",run(){
+     S.club="el club de tu barrio";S.tipo="barrio";mod({cabeza:18,nivel:4,pts:40});
+     return {ok:true,txt:"Terminás la secundaria y sos el ídolo de la cuadra. Tu vieja está feliz."};}}
+  ]}),
+/* 2 */ ()=>{
+  const pt = S.tipo==="grande"?"un clásico": S.tipo==="interior"?"un partido clave contra el descenso":"una final por el ascenso";
+  return {edad:18,titulo:"El debut",
+  txt:`A los 18 el DT te mira y te dice "entrás". Minuto 70 de ${pt}. ¿Cómo jugás tus primeros 20 minutos?`,
+  op:[
+   {t:"Simple, sin perder la pelota",sub:"Que se acuerden de que sos confiable",run(){
+     logro("debut");mod({cabeza:6,nivel:3,pts:40});
+     return {ok:true,txt:"Cumplís. El DT dice en conferencia que sos el futuro del club."};}},
+   {t:`Animarte a la jugada de tu vida`,sub:"Sale bien y sos tapa. Sale mal y sos meme",run(){
+     logro("debut");
+     if(suerte(35+S.nivel/3)){logro("figura");mod({fama:20,nivel:4,pts:90});return {ok:true,txt:`¡Tu primer ${accion[S.pos]} en Primera y es una joya! Al otro día estás en todos los programas.`};}
+     mod({fama:-3,cabeza:-4,pts:10});return {ok:false,txt:"La intentaste de taco, la perdiste y casi es gol del rival. La hinchada te silbó."};}},
+   {t:"Meter fuerte la primera para hacerte respetar",sub:"Que el rival sepa quién sos",run(){
+     logro("debut");
+     if(suerte(55)){mod({cabeza:3,fama:6,pts:40});return {ok:true,txt:"Trabás con todo, la hinchada se para y te aplaude. Ya sos uno de ellos."};}
+     logro("roja");mod({fama:10,cabeza:-10});return {ok:false,txt:"Roja directa a los 3 minutos de tu debut. El video da la vuelta al país."};}}
+  ]};},
+/* 3 */ ()=>({edad:19,titulo:"El representante",
+  txt:"Ya te conocen. Tres personas quieren manejar tu carrera:",
+  op:[
+   {t:"\"El Tiburón\", el agente más famoso del país",sub:"Te consigue lo que quieras… a su manera",run(){
+     S.agente="tiburon";mod({fama:8,plata:3,pts:20});return {ok:true,txt:"Te regala un auto el primer día y ya habla de Europa. Tu vieja no está muy convencida."};}},
+   {t:"Tu viejo o tu vieja",sub:"Nadie te cuida mejor",run(){
+     S.agente="familia";mod({cabeza:12,pts:30});return {ok:true,txt:"Cero lujos, mucha tranquilidad. En casa se sigue cenando a las nueve."};}},
+   {t:"Un amigo del barrio que recién arranca",sub:"Lealtad total, experiencia cero",run(){
+     S.agente="amigo";
+     if(suerte(50)){mod({plata:2,cabeza:6,pts:30});return {ok:true,txt:"Tu amigo resultó un genio para negociar. Te arma un contrato mejor que el esperado."};}
+     mod({cabeza:-4,pts:10});return {ok:false,txt:"Firmó un contrato con una cláusula rarísima. Vas a cobrar menos de lo que valés."};}}
+  ]}),
+/* 4 */ ()=>{
+  const destino = S.agente==="tiburon"?"un gigante de España":"un club de mitad de tabla en Italia";
+  const quedate = S.tipo==="grande"?"Quedarte e ir por la Libertadores": S.tipo==="interior"?"Quedarte y ser la bandera del club":"Quedarte y subir a tu club a Primera";
+  return {edad:21,titulo:"La oferta",
+  txt:`Llega una oferta de ${destino}. Pero también hay un jeque que pone una fortuna sobre la mesa. ¿Qué hacés?`,
+  op:[
+   {t:`Irte a ${destino}`,sub:S.agente==="tiburon"?"El salto más grande, pero podés comer banco":"Más minutos, menos glamour",run(){
+     logro("europa");S.liga="europa";
+     if(S.agente==="tiburon"){
+       S.club=destino;
+       if(suerte(40+S.nivel/3)){mod({nivel:10,fama:15,plata:15,pts:80});return {ok:true,txt:"Te ganás el puesto en la pretemporada. Te comparan con los mejores del mundo."};}
+       mod({nivel:-4,plata:12,pts:20});S.club="un club de España (a préstamo)";return {ok:false,txt:"No jugás nunca y a los seis meses te mandan a préstamo a un equipo chico."};}
+     S.club=destino;mod({nivel:9,fama:8,plata:8,pts:60});return {ok:true,txt:"Jugás todos los partidos. En Italia aprendés a marcar como nadie."};}},
+   {t:quedate,sub:"Escribir historia en casa",run(){
+     if(S.tipo==="grande"){
+       if(suerte(45+S.nivel/4)){logro("libertadores");logro("idolo");mod({fama:20,nivel:5,plata:4,pts:60});return {ok:true,txt:"¡Campeón de América! Das la vuelta en la cancha con tu nombre en la bandera."};}
+       mod({nivel:4,plata:3,pts:30});return {ok:false,txt:"Llegan a la semifinal y quedan afuera por penales. Igual la gente te banca."};}
+     if(S.tipo==="interior"){logro("idolo");mod({fama:10,cabeza:8,plata:2,pts:60});return {ok:true,txt:"Te ponen la cinta de capitán. En la ciudad tu camiseta es la más vendida."};}
+     if(suerte(55+S.nivel/5)){logro("ascenso");logro("idolo");mod({fama:12,pts:60});return {ok:true,txt:"¡Ascenso! Tu club de barrio llega a Primera y vos hacés el último "+accion[S.pos]+"."};}
+     mod({cabeza:4,pts:20});return {ok:false,txt:"Se escapa el ascenso en la última fecha. Lloran todos, vos incluido."};}},
+   {t:"Aceptar la fortuna de Arabia",sub:"Plata para tres generaciones",run(){
+     S.liga="arabia";S.club="un club de Arabia Saudita";mod({plata:40,nivel:-7,fama:-4,pts:20});
+     return {ok:true,txt:"Te compran una mansión con pileta en la azotea. El nivel de la liga… bueno, ya sabés."};}}
+  ]};},
+/* 5 */ ()=>({edad:23,titulo:"Jueves a la noche",
+  txt:"El domingo hay un partido importantísimo. Es jueves y te llegan tres planes:",
+  op:[
+   {t:"Fiesta con una estrella del reggaetón",sub:"Fotos, música y salir en todos lados",run(){
+     if(suerte(40)){mod({fama:14,pts:20});return {ok:true,txt:"Nadie se enteró de nada y ahora tenés una canción que te nombra."};}
+     logro("escandalo");mod({cabeza:-15,fama:8,nivel:-3});return {ok:false,txt:"Te fotografían saliendo a las 6 de la mañana. El DT te deja en el banco."};}},
+   {t:"Entrenar de más con el preparador físico",sub:"Doble turno y a dormir temprano",run(){
+     mod({nivel:8,cabeza:6,pts:40});return {ok:true,txt:"El domingo volás. Te eligen el mejor de la cancha."};}},
+   {t:"Visitar el club de tu barrio con los pibes",sub:"Llevar pelotas y camisetas",run(){
+     mod({cabeza:10,fama:6,pts:50});return {ok:true,txt:"El video con los nenes del club se comparte en todo el país."};}}
+  ]}),
+/* 6 */ ()=>({edad:25,titulo:"La Selección",
+  txt:"¡Te llega la convocatoria a la Selección para un amistoso! Pero venís con una molestia en el aductor.",
+  op:[
+   {t:"Ir igual: es la Selección",sub:"Una oportunidad así no vuelve",run(){
+     logro("seleccion");
+     if(suerte(55+S.cabeza/6)){mod({fama:15,nivel:3,pts:60});return {ok:true,txt:"Debutás con la celeste y blanca y aguantás los 90. Tu familia llora en la platea."};}
+     logro("lesion");S.lesion=true;mod({nivel:-10,fama:6,pts:20});return {ok:false,txt:"Debutás, pero a los 20 minutos se te rompe el aductor. Seis meses afuera."};}},
+   {t:"Avisar y recuperarte bien",sub:"Pensar a largo plazo",run(){
+     mod({cabeza:10});
+     if(suerte(45+S.nivel/3)){logro("seleccion");mod({fama:10,pts:60});return {ok:true,txt:"El DT valora tu sinceridad y te llama en la fecha siguiente. Debutás al 100%."};}
+     mod({pts:20});return {ok:false,txt:"Te sanaste, pero el que te reemplazó la rompió. No te vuelven a llamar por un tiempo."};}},
+   {t:"Ocultar la lesión y jugar en tu club",sub:"Que nadie te saque el puesto",run(){
+     if(suerte(45)){mod({nivel:3,fama:4,pts:30});return {ok:true,txt:"Zafaste. Jugás infiltrado y tu equipo gana el fin de semana."};}
+     logro("lesion");S.lesion=true;mod({nivel:-12,cabeza:-6});return {ok:false,txt:"El aductor dijo basta. Te operan y tu temporada se termina."};}}
+  ]}),
+/* 7 */ ()=>({edad:27,titulo:"Bronca con el DT",
+  txt: S.agente==="tiburon"
+    ? "El Tiburón filtró a la prensa que querés irte. El DT te saca en el entretiempo y te liquida en conferencia."
+    : "Te sacan en el entretiempo de un partido clave y el DT te critica en la conferencia de prensa.",
+  op:[
+   {t:"Responder en las redes",sub:"Que todos sepan tu versión",run(){
+     logro("escandalo");logro("viral");mod({fama:15,cabeza:-12});
+     if(suerte(40)){mod({pts:20});return {ok:true,txt:"La gente se pone de tu lado y al DT lo terminan echando a las dos semanas."};}
+     mod({nivel:-4});return {ok:false,txt:"Te separan del plantel por un mes y te multan. Tu posteo tiene millones de vistas."};}},
+   {t:"Hablar en privado con el DT",sub:"Cara a cara, como adultos",run(){
+     mod({cabeza:10,nivel:4,pts:50});
+     if(S.liga==="arg"){logro("idolo");return {ok:true,txt:"Se dan un abrazo. Terminás siendo su capitán y la hinchada te elige ídolo."};}
+     if(suerte(50+S.nivel/5)){logro("liga");mod({pts:20});return {ok:true,txt:"Arreglan todo y esa temporada salen campeones de liga."};}
+     return {ok:true,txt:"Arreglan todo. Volvés a ser titular indiscutido."};}},
+   {t:"Pedir el pase a otro club",sub:"Empezar de cero en otro lado",run(){
+     if(suerte(40+S.nivel/3)){S.liga="europa";S.club="un grande de Inglaterra";logro("europa");mod({plata:15,fama:12,nivel:4,pts:50});return {ok:true,txt:"Te compra un grande de Inglaterra. Llueve todos los días, pero la Premier es otra cosa."};}
+     S.liga="mexico";S.club="un club de México";mod({plata:10,nivel:-2,pts:20});return {ok:false,txt:"Las ofertas grandes no aparecen y terminás en México. Buen sueldo, buenos tacos."};}}
+  ]}),
+/* 8 */ ()=>{
+  const fin = S.liga==="europa"?{n:"la final de la Champions",k:"champions"}
+           : S.liga==="arabia"?{n:"la final de la Champions de Asia",k:"copa"}
+           : S.liga==="mexico"?{n:"la final de la Concachampions",k:"copa"}
+           : {n:"la final de la Libertadores",k:"libertadores"};
+  const M={
+   delantero:{txt:"Minuto 90, 1 a 1. Penal para tu equipo y la pelota es tuya.",
+     op:[["Picarla","Gloria eterna o papelón eterno",28,130],["Fuerte al medio","Lo más seguro",62,80],["Dársela al capitán","Que patee el que tiene experiencia",55,40]]},
+   arquero:{txt:"Definición por penales. Si atajás el último, son campeones.",
+     op:[["Tirarte a un palo antes","Jugarte por un lado",40,100],["Aguantar hasta el final","Esperar el remate",35+S.nivel/5,110],["Hacerle un baile para desconcentrarlo","Ponerle presión en la cabeza",46,120]]},
+   defensor:{txt:"Minuto 93, ganan 1 a 0. El 9 rival se te va solo hacia el arco.",
+     op:[["Barrida al límite","Todo o nada",45+S.nivel/5,110],["Falta táctica y aceptar la roja","Cortar como sea",62,60],["Acompañarlo y confiar en el arquero","No arriesgar el penal",40,70]]},
+   medio:{txt:"Minuto 88, 0 a 0. Tenés la pelota en tres cuartos de cancha.",
+     op:[["Pase filtrado entre los centrales","El que nadie ve",48+S.nivel/5,110],["Remate de afuera","Al ángulo o a la tribuna",30+S.nivel/4,140],["Pausa y volver a armar","Cansar al rival",55,60]]}
+  }[S.pos];
+  return {edad:29,titulo:"La final",txt:`Jugás ${fin.n}. ${M.txt}`,
+   op:M.op.map(([t,sub,ch,p])=>({t,sub,run(){
+     if(suerte(ch)){logro(fin.k);mod({fama:15,pts:p});return {ok:true,txt:`¡Salió perfecto! Son campeones de ${fin.n.replace("la final de ","")}. Tu nombre queda en la historia.`};}
+     mod({fama:3,pts:Math.round(p/5)});return {ok:false,txt:"No salió. Subcampeones. Te vas llorando y la foto queda para siempre."};}}))};},
+/* 9 */ ()=>{
+  if(tiene("seleccion")) return {edad:31,titulo:"El Mundial",
+   txt:`Estás en la lista del Mundial${S.lesion?", aunque tu cuerpo ya no es el mismo":""}. ¿Cuál es tu rol?`,
+   op:[
+    {t:"Pelear la titularidad",sub:"Dejar todo en cada entrenamiento",run(){
+      logro("mundialista");
+      if(suerte(28+S.nivel/3-(S.lesion?10:0))){logro("mundial");mod({fama:20,pts:80});return {ok:true,txt:"¡CAMPEONES DEL MUNDO! Sos titular en la final y el país entero sale a la calle."};}
+      mod({fama:8,pts:40});return {ok:false,txt:"Llegan a cuartos y se vuelven. Fuiste de lo mejor del equipo."};}},
+    {t:"Ser el líder del vestuario",sub:"Sumar desde el banco",run(){
+      logro("mundialista");mod({cabeza:10});
+      if(suerte(36)){logro("mundial");mod({fama:12,pts:60});return {ok:true,txt:"¡Campeones! Jugaste poco, pero tu charla antes de la final es leyenda."};}
+      mod({pts:40});return {ok:false,txt:"Eliminados en octavos. El grupo igual te elige como referente."};}},
+    {t:"Jugar infiltrado como sea",sub:"El cuerpo aguanta lo que sea por esto",run(){
+      logro("mundialista");
+      if(suerte(42)){logro("mundial");mod({fama:22,nivel:-12,pts:90});return {ok:true,txt:"¡Campeones del mundo! Jugaste con una pierna. Después del Mundial te tienen que operar."};}
+      logro("lesion");mod({nivel:-15,pts:20});return {ok:false,txt:"Te rompés en el segundo partido y lo terminás mirando por TV."};}}
+   ]};
+  return {edad:31,titulo:"El Mundial (desde afuera)",
+   txt:"No quedaste en la lista del Mundial. Te queda un mes libre. ¿Qué hacés?",
+   op:[
+    {t:"Entrenar por si hay una baja",sub:"Estar listo por las dudas",run(){
+      if(suerte(30+S.nivel/4)){logro("seleccion");logro("mundialista");mod({fama:15,pts:60});return {ok:true,txt:"¡Se lesiona un compañero y te llaman de urgencia! Jugás tu primer Mundial."};}
+      mod({nivel:4,cabeza:6,pts:30});return {ok:false,txt:"No te llaman, pero llegás a la pretemporada en tu mejor forma."};}},
+    {t:"Entrar a un reality de TV",sub:"Fama y plata fácil",run(){
+      logro("viral");mod({fama:14,plata:6,nivel:-4,pts:20});return {ok:true,txt:"Ganás el reality bailando. Los hinchas no saben si reír o llorar."};}},
+    {t:"Viajar como hincha a la tribuna",sub:"Alentar como uno más",run(){
+      logro("viral");mod({fama:8,cabeza:6,pts:40});return {ok:true,txt:"Te filman cantando con la hinchada y el video da la vuelta al mundo."};}}
+   ]};},
+/* 10 */ ()=>({edad:35,titulo:"El retiro",
+  txt:`Tenés 35 años y ${S.club?`venís de jugar en ${S.club}`:"muchos partidos encima"}. Llegó la hora de decidir el final:`,
+  op:[
+   {t:"Volver al club donde empezaste",sub:"Cerrar el círculo",run(){
+     logro("despedida");mod({fama:8,pts:60});
+     if(!tiene("idolo")&&suerte(50)) logro("idolo");
+     return {ok:true,txt:"Tu último partido es a estadio lleno, con tus viejos en la platea. Nadie se va de la cancha."};}},
+   {t:"Último contrato millonario en la MLS",sub:"Jugar tranqui en Miami",run(){
+     mod({plata:30,fama:4,pts:20});return {ok:true,txt:"Te vas a vivir frente al mar. Hacés publicidades y jugás con la camiseta afuera."};}},
+   {t:"Colgar los botines y ser DT",sub:"Empezar otra carrera",run(){
+     logro("dt");mod({cabeza:8,pts:40});
+     if(suerte(40+S.cabeza/4)) return {ok:true,txt:"Agarrás un equipo chico y lo metés en la Sudamericana en tu primer año. Ya te piden en un grande."};
+     return {ok:false,txt:"Te echan a las ocho fechas. El fútbol argentino no perdona a nadie, ni a los ídolos."};}}
+  ]})
+];
+
+/* ---------- Puntaje ---------- */
+function cerrar(){
+  if(S.plata>=50) logro("millonario");
+  const titulos=["libertadores","champions","mundial","liga","copa"].filter(tiene).length;
+  if(S.nivel>=65 && S.fama>=65 && titulos>=2) logro("balon");
+  const bonusLogros=S.logros.reduce((a,k)=>a+LOGROS[k].p,0);
+  const bonusStats=Math.round(S.nivel*2+S.fama*1.5+S.cabeza+S.plata);
+  S.total=S.pts+bonusLogros+bonusStats;
+  S.desglose={decisiones:S.pts,logros:bonusLogros,stats:bonusStats};
+}
+
+/* ---------- Vistas ---------- */
+function mostrar(v){ for(const id of ["v-inicio","v-juego","v-final"]) $(id).hidden = id!==v; }
+function marcador(){
+  $("s-nivel").textContent=S.nivel;$("s-fama").textContent=S.fama;$("s-cabeza").textContent=S.cabeza;$("s-plata").textContent=S.plata;
+  $("j-who").textContent=`${S.nombre} · ${POS[S.pos].nom}`;
+  $("prog").innerHTML=Array.from({length:10},(_,i)=>`<i class="${i<S.paso?"on":""}"></i>`).join("");
+}
+let escActual=null;
+function escena(){
+  escActual=ESCENAS[S.paso]();
+  S.edad=escActual.edad;$("j-edad").textContent=`${escActual.edad} años · decisión ${S.paso+1} de 10`;
+  marcador();
+  const el=$("escena");el.classList.remove("fade");void el.offsetWidth;el.classList.add("fade");
+  el.innerHTML=`<p class="eyebrow">${esc(escActual.titulo)}</p><p class="scene-text">${esc(escActual.txt)}</p>
+    <div class="opts">${escActual.op.map((o,i)=>`<button class="opt" data-i="${i}" data-k="${"ABC"[i]}">${esc(o.t)}<small>${esc(o.sub)}</small></button>`).join("")}</div>`;
+  el.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>elegir(+b.dataset.i)));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function elegir(i){
+  const o=escActual.op[i];const antes=S.logros.length;
+  const r=o.run();
+  const nuevos=S.logros.slice(antes);
+  S.hist.push({edad:escActual.edad,t:o.t,ok:r.ok});
+  S.paso++;marcador();
+  const el=$("escena");
+  el.innerHTML=`<p class="eyebrow">${esc(escActual.titulo)} · elegiste</p><p class="scene-text"><b>${esc(o.t)}</b></p>
+    <div class="res ${r.ok?"bien":"mal"}"><span class="tag">${r.ok?"Salió bien":"Salió mal"}</span><p>${esc(r.txt)}</p></div>
+    ${nuevos.length?`<div class="chips">${nuevos.map(k=>`<span class="chip ${LOGROS[k].neg?"neg":""}">${esc(LOGROS[k].t)}</span>`).join("")}</div>`:""}
+    <button class="btn" id="seguir">${S.paso<10?"Siguiente decisión":"Ver mi carrera"}</button>`;
+  $("seguir").addEventListener("click",()=> S.paso<10?escena():final());
+}
+
+/* ---------- Final ---------- */
+function codigoDe(run){ try{ return "CRACK-"+btoa(unescape(encodeURIComponent(JSON.stringify(run)))); }catch(e){ return ""; } }
+function runDe(){ return {n:S.nombre,p:S.pos,t:S.total,l:S.logros,ts:Date.now()}; }
+function final(){
+  cerrar();mostrar("v-final");
+  const run=runDe();const cod=codigoDe(run);
+  const pos=S.logros.filter(k=>!LOGROS[k].neg), neg=S.logros.filter(k=>LOGROS[k].neg);
+  $("v-final").innerHTML=`<div class="panel fade">
+    <p class="eyebrow">Fin de la carrera · ${esc(POS[S.pos].nom)}</p>
+    <h2>${esc(S.nombre)}</h2>
+    <div class="big">${S.total}</div><p class="muted">puntos totales</p>
+    <div class="break"><span>Decisiones</span><b>${S.desglose.decisiones}</b><span>Logros</span><b>${S.desglose.logros}</b><span>Nivel, fama, cabeza y plata</span><b>${S.desglose.stats}</b></div>
+    <h3>Logros</h3>
+    <div class="chips">${pos.map(k=>`<span class="chip">${esc(LOGROS[k].t)}</span>`).join("")||'<span class="muted">Ninguno. El fútbol es cruel.</span>'}${neg.map(k=>`<span class="chip neg">${esc(LOGROS[k].t)}</span>`).join("")}</div>
+    <h3>Tu recorrido</h3>
+    <ol class="hist">${S.hist.map(h=>`<li><b>${h.edad} años:</b> ${esc(h.t)} ${h.ok?"✓":"✗"}</li>`).join("")}</ol>
+    <p class="note" id="f-guardado" role="status"></p>
+    <div id="f-codigo" hidden style="display:flex;flex-direction:column;gap:8px">
+      <p class="note">Mandale este código al conductor para que te sume al ranking:</p>
+      <div class="code" id="f-cod"></div>
+      <button class="btn sec" id="f-copiar">Copiar código</button>
+    </div>
+    <button class="btn" id="f-otra">Jugar otra carrera</button>
+  </div>`;
+  $("f-cod").textContent=cod;
+  $("f-copiar").addEventListener("click",()=>{
+    const txt=`${S.nombre} (${POS[S.pos].nom}) · ${S.total} pts\n${cod}`;
+    navigator.clipboard?.writeText(txt).then(()=>{$("f-copiar").textContent="Copiado";},()=>{selTexto($("f-cod"));$("f-copiar").textContent="Seleccionado: copialo";});
+  });
+  $("f-otra").addEventListener("click",()=>{ S=null; mostrar("v-inicio"); window.scrollTo({top:0}); });
+  guardar(run);
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function selTexto(el){ const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r); }
+
+/* ---------- Ranking local ---------- */
+let RANK=[];
+const KEY="crack-ranking";
+function validRun(r){
+  if(!r||typeof r!=="object")return null;
+  const n=String(r.n||"").slice(0,24).trim(); if(!n)return null;
+  const p=POS[r.p]?r.p:"medio"; const t=Number(r.t); if(!Number.isFinite(t)||t<-1000||t>20000)return null;
+  const l=Array.isArray(r.l)?r.l.filter(k=>LOGROS[k]).slice(0,25):[];
+  return {n,p,t:Math.round(t),l,ts:Number(r.ts)||Date.now()};
+}
+function leer(){ try{ const a=JSON.parse(localStorage.getItem(KEY)||"[]"); RANK=Array.isArray(a)?a.map(validRun).filter(Boolean):[]; }catch(e){ RANK=[]; } }
+function grabar(){ try{ localStorage.setItem(KEY,JSON.stringify(RANK)); }catch(e){} }
+function agregar(run){
+  const i=RANK.findIndex(r=>r.n===run.n&&r.ts===run.ts);
+  if(i>=0) return false;
+  RANK.push(run); grabar(); pintarRanking(); return true;
+}
+function pintarRanking(){
+  const body=$("r-body");
+  const filas=[...RANK].sort((a,b)=>b.t-a.t);
+  $("r-vacio").hidden=filas.length>0;
+  const yo=S?.nombre;
+  body.innerHTML=filas.map((r,i)=>{
+    const buenos=r.l.filter(k=>!LOGROS[k].neg);
+    const top=[...buenos].sort((a,b)=>LOGROS[b].p-LOGROS[a].p).slice(0,3).map(k=>LOGROS[k].t).join(" · ");
+    return `<tr class="${yo&&r.n===yo?"me":""}"><td class="n">${i+1}</td><td>${esc(r.n)}<span class="p">${esc(POS[r.p].nom)}</span></td>
+      <td><span class="p" style="color:var(--tiza)">${buenos.length} logros</span><span class="p">${esc(top)}</span></td><td class="pts">${r.t}</td></tr>`;
+  }).join("");
+}
+function guardar(run){
+  agregar(run);
+  $("f-guardado").textContent="Quedó en el ranking de este celular. Para el ranking del programa, mandale el código al conductor.";
+  $("f-codigo").hidden=false;
+}
+$("r-cargar").addEventListener("click",()=>{
+  const m=$("r-msg"); const raw=$("r-codigo").value;
+  const codes=raw.match(/CRACK-[A-Za-z0-9+/=]+/g)||[];
+  if(!codes.length){ m.textContent="No encontré ningún código. Tiene que empezar con CRACK-."; return; }
+  let ok=0, rep=0;
+  for(const c of codes){
+    try{ const run=validRun(JSON.parse(decodeURIComponent(escape(atob(c.slice(6))))));
+      if(!run) continue; if(agregar(run)) ok++; else rep++; }catch(e){}
+  }
+  m.textContent= ok? `Listo: ${ok} resultado${ok>1?"s":""} cargado${ok>1?"s":""}.${rep?` ${rep} ya estaba${rep>1?"n":""}.`:""}` : rep? "Ese resultado ya estaba cargado." : "El código está incompleto o mal copiado. Pedile que lo copie de nuevo.";
+  if(ok) $("r-codigo").value="";
+});
+$("r-borrar").addEventListener("click",()=>{ $("r-confirm").hidden=false; });
+$("r-no").addEventListener("click",()=>{ $("r-confirm").hidden=true; });
+$("r-si").addEventListener("click",()=>{ $("r-confirm").hidden=true; RANK=[]; grabar(); pintarRanking(); $("r-msg").textContent="Ranking borrado."; });
+
+/* ---------- Inicio ---------- */
+let posSel=null;
+$("posiciones").innerHTML=Object.entries(POS).map(([k,v])=>`<button type="button" data-pos="${k}" aria-pressed="false"><b>${v.nom}</b><small>${v.desc}</small></button>`).join("");
+const listo=()=>{ $("empezar").disabled=!(posSel && $("nombre").value.trim()); };
+$("posiciones").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+  posSel=b.dataset.pos; $("posiciones").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); listo();
+}));
+$("nombre").addEventListener("input",listo);
+try{ const n=localStorage.getItem("crack-nombre"); if(n) $("nombre").value=n; }catch(e){}
+$("empezar").addEventListener("click",()=>{
+  const n=$("nombre").value.trim().slice(0,24);
+  try{ localStorage.setItem("crack-nombre",n); }catch(e){}
+  S=nuevo(n,posSel); mostrar("v-juego"); escena();
+});
+leer();
+pintarRanking();
+$("r-estado").textContent="Guardado en este celular";
+})();
+</script>
+</body>
+</html>
